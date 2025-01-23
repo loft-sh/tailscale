@@ -362,7 +362,7 @@ func useWebsockets() bool {
 		return true
 	}
 	if dialWebsocketFunc != nil {
-		return envknob.Bool("TS_DEBUG_DERP_WS_CLIENT")
+		return true
 	}
 	return false
 }
@@ -487,6 +487,12 @@ func (c *Client) connectLocked(ctx context.Context, caller string, upgradeWebsoc
 		}
 		if c.preferred {
 			if err := derpClient.NotePreferred(true); err != nil {
+				go conn.Close()
+				return nil, 0, err
+			}
+		}
+		if c.WatchConnectionChanges {
+			if err := derpClient.WatchConnectionChanges(); err != nil {
 				go conn.Close()
 				return nil, 0, err
 			}
