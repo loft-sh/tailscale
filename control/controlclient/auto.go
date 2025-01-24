@@ -642,6 +642,19 @@ func (c *Auto) mapRoutine() {
 			c.logf("mapRoutine: paused")
 		} else {
 			report(err, "PollNetMap")
+
+			// this is required for platform based connection as platform
+			// will delete the network peer immediately and hence we run
+			// into errors on the following netmap, so we need to relogin
+			c.mu.Lock()
+			if !c.wantLoggedIn || c.loginGoal == nil {
+				c.logf("mapRoutine: relogin because netmap has failed")
+				c.loggedIn = false
+				c.mu.Unlock()
+				c.Login(LoginEphemeral)
+			} else {
+				c.mu.Unlock()
+			}
 		}
 
 		if rateLimited {
