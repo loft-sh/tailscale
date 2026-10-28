@@ -9,6 +9,7 @@ concurrency:
 on:
   workflow_dispatch:
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - "ssh/**"
       # gliderssh and x/crypto/ssh bumps.
