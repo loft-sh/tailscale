@@ -17,6 +17,7 @@ on:
       - .github/workflows/vet.yml
       - "**.go"
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - .github/workflows/vet.yml
       - "**.go"

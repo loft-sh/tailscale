@@ -1,6 +1,7 @@
 name: golangci-lint
 on:
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - ".github/workflows/golangci-lint.yml"
       - "**.go"
