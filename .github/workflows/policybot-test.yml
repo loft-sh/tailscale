@@ -16,6 +16,7 @@ on:
       - .policy-tests.yml
       - go.mod
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - .github/workflows/policybot-test.yml
       - .policy.yml

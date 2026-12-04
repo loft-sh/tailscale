@@ -26,6 +26,7 @@ concurrency:
 on:
   workflow_dispatch:
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     types: [labeled, synchronize, reopened]
   schedule:
     # Every 12 hours, off-the-hour to avoid GitHub's :00 cron-stampede window.

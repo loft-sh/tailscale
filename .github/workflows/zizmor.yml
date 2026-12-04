@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/**"
   pull_request:
-    branches: ["**"]
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - ".github/workflows/**"
 

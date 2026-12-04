@@ -9,6 +9,7 @@ on:
     - cron: "13,33,53 7 * * *"
 
   pull_request:
+    branches-ignore: ["release-v*-loft.*"]
     paths:
       - ".github/workflows/windows-nightly.yml"
 
