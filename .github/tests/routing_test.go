@@ -94,10 +94,11 @@ func TestPullRequestRouting(t *testing.T) {
 					t.Errorf("inherited workflow accepts %s", branch)
 				}
 			}
-			if !accept("main") {
+			releaseOnly := name == "check-cherry-picks.yml"
+			if !accept("main") && !releaseOnly {
 				t.Error("inherited workflow excludes main")
 			}
-			mainOnly := name == "codeql-analysis.yml" || name == "pin-github-actions.yml"
+			mainOnly := name == "codeql-analysis.yml" || name == "pin-github-actions.yml" || name == "tailcat.yml"
 			if accept("release-branch/1.96") == mainOnly {
 				t.Error("upstream release branch routing changed")
 			}
