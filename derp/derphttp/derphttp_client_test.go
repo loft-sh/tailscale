@@ -8,6 +8,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -124,5 +125,59 @@ func TestConnectNon101ResponseBodyBoundedWebsocket(t *testing.T) {
 		}
 	case <-time.After(30 * time.Second):
 		t.Fatal("server still writing the non-101 body 30s after Connect returned; the client did not close the connection")
+	}
+}
+
+// TestConnectNon101ResponseBodyNotBuffered checks the property the fix is
+// for: on the HTTP upgrade path the client must not hold a large non-101 body
+// in memory. Closing the body still reads and discards the rest, so counting
+// bytes on the wire does not help here; count the bytes allocated instead.
+func TestConnectNon101ResponseBodyNotBuffered(t *testing.T) {
+	const (
+		serverResponseBodySize = 16 << 20
+		chunkSize              = 64 << 10
+		// Keeping 1 KiB and discarding the rest allocates little. Buffering the
+		// body would allocate at least serverResponseBodySize.
+		maxWantAllocated = 4 << 20
+	)
+
+	if dialWebsocketFunc != nil {
+		orig := dialWebsocketFunc
+		dialWebsocketFunc = nil
+		t.Cleanup(func() { dialWebsocketFunc = orig })
+	}
+
+	// Allocate the server's chunk up front, so the measurement below counts
+	// the client's allocations and not the test server's.
+	chunk := bytes.Repeat([]byte("A"), chunkSize)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		for n := 0; n < serverResponseBodySize; n += len(chunk) {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	c, err := NewClient(key.NewNode(), srv.URL+"/derp", t.Logf, netmon.NewStatic())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	err = c.Connect(context.Background())
+	runtime.ReadMemStats(&after)
+	if err == nil {
+		t.Fatal("Connect succeeded against a server that never sent 101; want error")
+	}
+
+	allocated := after.TotalAlloc - before.TotalAlloc
+	t.Logf("Connect allocated %d bytes for a %d byte non-101 body", allocated, serverResponseBodySize)
+	if allocated > maxWantAllocated {
+		t.Errorf("Connect allocated %d bytes for a %d byte non-101 body; want <= %d. "+
+			"Is the response body read into memory again?", allocated, serverResponseBodySize, maxWantAllocated)
 	}
 }
