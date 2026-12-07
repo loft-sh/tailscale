@@ -27,6 +27,15 @@ func TestConnectNon101ResponseBodyBounded(t *testing.T) {
 		maxWantLen      = maxErrBodyBytes + maxErrPrefixLen
 	)
 
+	// The loft fork dials DERP over WebSockets whenever dialWebsocketFunc is
+	// set, which bypasses the HTTP upgrade path this test covers. Turn it off
+	// for this test so the bounded read is exercised.
+	if dialWebsocketFunc != nil {
+		orig := dialWebsocketFunc
+		dialWebsocketFunc = nil
+		t.Cleanup(func() { dialWebsocketFunc = orig })
+	}
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		// Write far more than the client's cap, to test that it bounds the read.
