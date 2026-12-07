@@ -51,8 +51,10 @@ jobs:
       - name: Build binaries
         run: |
           echo "Building tailscaled binaries"
-          GOARCH=amd64 GOOS=linux go build -ldflags="-s -w" -o tailscaled-linux-amd64 ./cmd/tailscaled
-          GOARCH=arm64 GOOS=linux go build -ldflags="-s -w" -o tailscaled-linux-arm64 ./cmd/tailscaled
+          GOARCH=amd64 GOOS=linux go build -tags ts_omit_ssh -ldflags="-s -w" -o tailscaled-linux-amd64 ./cmd/tailscaled
+          GOARCH=arm64 GOOS=linux go build -tags ts_omit_ssh -ldflags="-s -w" -o tailscaled-linux-arm64 ./cmd/tailscaled
+          go version -m tailscaled-linux-amd64 | grep -q 'tags=ts_omit_ssh'
+          go version -m tailscaled-linux-arm64 | grep -q 'tags=ts_omit_ssh'
 
       - name: Attest binaries
         uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4
